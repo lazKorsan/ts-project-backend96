@@ -14,7 +14,7 @@ function findProjectRoot(startDir) {
 
 // __dirname CommonJS'de doğrudan mevcut dosyanın klasör yolunu verir
 const projectRoot = findProjectRoot(__dirname);
-const tagName = '@US012TC02_ATID_get';
+const tagName = '@US012TC02_ATID_get02';
 const slowMoMs = 500;
 
 console.log(`🚀 Yavaş mod başlatılıyor (slowMo=${slowMoMs}ms)...\n`);
