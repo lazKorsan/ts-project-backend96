@@ -1,11 +1,11 @@
 import {test, expect} from '@playwright/test';
 import {Config} from "../../../Config";
+import { getAdminToken } from "../../utils/PriceUtils.spec";
 
 
-test('C_R_U_D dongusu', async ({request}) => {
 
+test('Crud3', async ({request}) => {
 
-    // todo endPointlerin tanimlanamsi
     const urlToken = `${Config.baseURL}/api/token`;
     const urlAllPrice = `${Config.baseURL}/api/pricePlans`;
     const urlSinglePrice = `${Config.baseURL}/api/pricePlan`;
@@ -13,29 +13,20 @@ test('C_R_U_D dongusu', async ({request}) => {
     const urlUpdatePrice = `${Config.baseURL}/api/updatePricePlan`;
     const urlDeletePrice = `${Config.baseURL}/api/deletePricePlan`;
 
-    // todo ADIM1 Token alinmasi
-    const tokenRequest = await request.post(urlToken, {
-        headers: {
-            'Content-Type': Config.contentType,
+
+    const tokenRequest= await request.post(urlToken,{
+        headers:{
             'Accept': Config.accept,
-            'x-api-key': Config.apiKey
-        }, data: {
+            'Content-type': Config.contentType,
+            'x-api-key': Config.apiKey,
+        },
+        data:{
             'email': Config.adminEmail,
             'password': Config.adminPassword,
         }
     });
-
     expect(tokenRequest.status()).toBe(200);
 
-    const tokenResponse = await tokenRequest.json();
-    console.log(tokenResponse);
-    const token= tokenResponse.data.access_token;
-
-    const tokenType='Bearer';
-    const auth=`${tokenType} ${token}`;
 
 
-
-
-
-});
+})

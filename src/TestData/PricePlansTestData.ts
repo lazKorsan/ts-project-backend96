@@ -1,3 +1,5 @@
+import {Config} from "../../Config";
+
 export class PricePlansTestData {
 
     // ==========================================
@@ -64,4 +66,45 @@ export class PricePlansTestData {
     static get invalidApiKey() {
         return "invalid_api_key_123";
     }
+
+    static get createData(){
+
+        return {
+            title: 'Test Price Plans',
+            dateRange: '2024-06-01 - 2024-06-30',
+            discount: 20,
+            capacity: 50,
+            webinar_id: 2002,
+        }
+
+
+
+    }
+
+
+    static get updatedData(){
+        return {
+            title: 'Test Price Plans Update',
+            dateRange: '2024-06-01 - 2024-06-30',
+            discount: 25,
+            capacity: 75,
+            webinar_id: 2002,
+        }
+    }
+
+    static get commonHeaders(){
+        return {
+            'Accept': 'application/json',
+            'Content-Type': 'application/json',
+            'x-api-key': Config.apiKey,
+            'Authorization': Config.auth
+        }
+    }
 }
+
+
+
+
+
+
+
