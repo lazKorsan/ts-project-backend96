@@ -118,7 +118,7 @@ test('Price Plans CRUD Lifecycle', async ({ request }) => {
 
     expect(readResponseBody.remark).toBe('success');
     expect(readResponseBody.data.id).toBe(createdPricePlanId);
-    expect(readResponseBody.data.title).toBe(createPricePlanData.title);
+    expect(readResponseBody.data.translations[0].title).toBe(createPricePlanData.title);
     expect(readResponseBody.data.discount)
         .toBe(createPricePlanData.discount);
 
@@ -178,8 +178,8 @@ test('Price Plans CRUD Lifecycle', async ({ request }) => {
 
     expect(verifyUpdateBody.remark).toBe('success');
     expect(verifyUpdateBody.data.id).toBe(createdPricePlanId);
-    expect(verifyUpdateBody.data.title)
-        .toBe(updatePricePlanData.title);
+    expect(verifyUpdateBody.data.translations[0].title).toBe(updatePricePlanData.title)
+
 
     expect(verifyUpdateBody.data.discount)
         .toBe(updatePricePlanData.discount);

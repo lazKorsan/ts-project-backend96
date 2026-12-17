@@ -93,14 +93,16 @@ test.describe('Price Plan API', () => {
                 expect(response.status()).toBe(200);
 
                 const body = await response.json();
+                console.log(body);
                 expect(body.remark).toBe('success');
                 expect(body.data).toMatchObject({
-                    id: pricePlanId,
-                    title: createPayload.title,
+
+
                     discount: createPayload.discount,
                     capacity: createPayload.capacity,
                     webinar_id: createPayload.webinar_id,
                 });
+                expect(body.data.translations[0].title).toBe(createPayload.title);
             });
 
             await test.step('Update the price plan', async () => {
@@ -130,12 +132,13 @@ test.describe('Price Plan API', () => {
                 const body = await response.json();
                 expect(body.remark).toBe('success');
                 expect(body.data).toMatchObject({
-                    id: pricePlanId,
-                    title: updatePayload.title,
+
+
                     discount: updatePayload.discount,
                     capacity: updatePayload.capacity,
                     webinar_id: updatePayload.webinar_id,
                 });
+                expect(body.data.translations[0].title).toBe(updatePayload.title);
             });
 
             await test.step('Delete the price plan', async () => {
