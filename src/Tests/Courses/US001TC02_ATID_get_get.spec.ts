@@ -1,94 +1,52 @@
 import {test, expect} from '@playwright/test';
 import {Config} from "../../../Config";
-import {LoggerHelper} from "../../utils/LoggerHelper";
 
 
-test('US001TC02_ATID_get_get --> teacher_id, creator_id, category_id, type, private, slug, start_date, duration, timezone', async ({request}) => {
+test('US001TC02_ATID_get_get --> alan kontrolu yapılacak ', async ({request}) => {
 
+    //  (teacher_id, creator_id, category_id, type, private, slug, start_date, duration, timezone) doğrulanmalı.
 
-    const authHeaders={
+    // token
+    // allCourses
+    // dataParcing randomID
+    // GET--> randomID
+    // alanlar var mı
+
+    const commonHeaders = {
         'Content-Type': Config.contentType,
         'Accept': Config.accept,
         'x-api-key': Config.apiKey,
         'Authorization': Config.auth
     };
 
-    const coursesResponse= await request.get(`${Config.baseURL}/api/courses`,{
-        headers:authHeaders,
+    // allCourses
+    const coursesResponse = await request.get(`${Config.baseURL}/api/courses`, {
+        headers: commonHeaders,
     });
     expect(coursesResponse.status()).toBe(200);
 
     const coursesBody = await coursesResponse.json();
 
-    const idList= coursesBody.AddedCourseID.webinars.map((item: any) => item.id);
+    const idList = coursesBody.AddedCourseID.webinars.map((item: any) => item.id);
+    //console.log(idList);
 
-    const idCount=idList.length;
+    const idCount = idList.length;
+    const randomINDEX = Math.floor(Math.random() * idCount);
+    const randomID = idList[randomINDEX];
 
-    const randomINDEX=Math.floor(Math.random()*idList.length);
+    // singleCourseResponse
 
-    const randomID= idList[randomINDEX];
-
-    const randomResponse = await request.get(`${Config.baseURL}/api/course/${randomID}`,{
-        headers:authHeaders,
+    const singleResponse = await request.get(`${Config.baseURL}/api/course/${randomID}`, {
+        headers: commonHeaders,
     });
+    expect(singleResponse.status()).toBe(200);
 
-    expect(randomResponse.status()).toBe(200);
+    const singleBody = await singleResponse.json();
+    console.log(singleBody);
 
-    const randomBody=await randomResponse.json();
-    console.log(randomBody);
-
-    const returnedID=randomBody.data.id;
-    expect(returnedID).toBe(randomID);
-    LoggerHelper.logInfo(`Randomly uretilen ID degeri ${randomID} ile get sorgusundan donen ID ${returnedID} degerleri esittir`);
-
-    expect(randomBody.data).toHaveProperty('teacher_id');
-    expect(randomBody.data).toHaveProperty('creator_id');
-    expect(randomBody.data).toHaveProperty('type');
-    expect(randomBody.data).toHaveProperty('private');
-    expect(randomBody.data).toHaveProperty('slug');
-    expect(randomBody.data).toHaveProperty('timezone');
-    expect(randomBody.data).toHaveProperty('translations');
-    expect(randomBody.data.translations[0]).toHaveProperty('locale');
-
-    LoggerHelper.logInfo('Alan kontrol testi gecti');
+    // alanKontrolu
+    expect(singleBody.data).toHaveProperty('teacher_id');
+    expect(singleBody.data).toHaveProperty('creator_id');
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-});
+})

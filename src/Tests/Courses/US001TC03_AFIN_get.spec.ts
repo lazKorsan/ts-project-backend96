@@ -1,28 +1,38 @@
 import {test, expect} from '@playwright/test';
 import {Config} from "../../../Config";
-import {LoggerHelper} from "../../utils/LoggerHelper";
 
 
-test('US001TC03_AFIN_get--> statusCode=401 ve message= "Unauthenticated."  ', async ({request}) => {
+test('US001TC03_AFIN_get.spec--> statusCode=401, message= ', async ({request}) => {
 
-    const invalidHeaders={
+
+    const invalidUser={
+
         'Content-Type': Config.contentType,
         'Accept': Config.accept,
         'x-api-key': Config.apiKey,
 
     };
 
-    const coursesResponse= await request.get(`${Config.baseURL}/api/courses`,{
-        headers:invalidHeaders,
+    const invalidCoursesResponse= await request.get(`${Config.baseURL}/api/courses`,{
+        headers: invalidUser
     });
-    expect(coursesResponse.status()).toBe(401);
+    expect(invalidCoursesResponse.status()).toBe(401);
 
-    const coursesBody = await coursesResponse.json();
-    console.log(coursesBody);
+    const invalidBody=await invalidCoursesResponse.json();
+    console.log(invalidBody);
 
-    expect(coursesBody.message).toBe('Unauthenticated.');
+    // mesaj dogrulamasi
+    expect(invalidBody.message).toBe('Unauthenticated.');
 
-    LoggerHelper.logInfo('Negative test dogrulamalri basarili');
+
+    console.log('Negative test dogrulamalari gecti');
+
+
+
+
+
+
+
 
 
 })

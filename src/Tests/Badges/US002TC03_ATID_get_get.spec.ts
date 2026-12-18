@@ -1,5 +1,5 @@
 import {test, expect} from '@playwright/test';
-import {authHeaders} from "../../utils/CoursesUtils";
+import {authHeaders} from "../../utils/BadgesUtils";
 import {Config} from "../../../Config";
 import {LoggerHelper} from "../../utils/LoggerHelper";
 
