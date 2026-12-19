@@ -1,7 +1,6 @@
 import {Config} from "../../Config";
-import {APIRequestContext, APIResponse} from "@playwright/test";
+import {APIRequestContext, APIResponse, expect} from "@playwright/test";
 import {LoggerHelper} from "./LoggerHelper";
-import {expect} from '@playwright/test';
 
 
 // tokenType admin
@@ -29,6 +28,18 @@ export const trueCreateCourse = {
     duration: 60,
     capacity: 5,
     price: 20,
+    description: 'desc',
+    teacher_id: 870
+};
+
+export const trueUpdateCourse = {
+    title: 'Matematik,Fizik,Kimya ',
+    type: 'course',
+    slug: 'Fen Bilimleri',
+    start_date: 1625081400,
+    duration: 90,
+    capacity: 50,
+    price: 100,
     description: 'desc',
     teacher_id: 870
 };
@@ -63,9 +74,43 @@ export async function POST(
         headers: tokenType,
         data: createBody
     });
+}
 
+export async function PATCH(request: APIRequestContext, tokenType: Record<string, string>, endPoint: string, updateBody: {}): Promise<APIResponse<any>> {
+
+    return await request.patch(`${Config.baseURL}/${endPoint}`, {
+        headers: tokenType,
+        data: updateBody
+    });
 
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 export async function verifyStatusCode(
