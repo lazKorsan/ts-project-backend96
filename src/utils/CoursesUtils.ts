@@ -85,6 +85,18 @@ export async function PATCH(request: APIRequestContext, tokenType: Record<string
 
 }
 
+export async function DELETE(request: APIRequestContext, tokenType: Record<string, string>, endPoint: string): Promise<APIResponse<any>> {
+
+    return await request.delete(`${Config.baseURL}/${endPoint}`, {
+
+        headers: tokenType
+    });
+
+
+
+
+}
+
 
 
 
