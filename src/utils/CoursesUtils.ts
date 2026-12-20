@@ -93,36 +93,7 @@ export async function DELETE(request: APIRequestContext, tokenType: Record<strin
     });
 
 
-
-
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 export async function verifyStatusCode(
