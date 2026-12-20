@@ -2,6 +2,7 @@ import {After, Before, Given, Then, When} from "@cucumber/cucumber";
 import {APIRequestContext, APIResponse, expect, request} from "@playwright/test";
 import {Config} from "../../Config";
 import {getIDMetrics} from "../utils/API_Methods";
+import {CoursesTestData} from "../TestData/CoursesTestData";
 
 /**
  * ID tipleri tek yerde tanimli.
@@ -32,6 +33,7 @@ interface CustomWorld {
     scopeIDs?: Record<string, number | undefined>;
     ids: Record<IdType, number | undefined>;
 }
+
 
 // ---------------------------------------------------------------------------
 // World lifecycle
@@ -241,6 +243,8 @@ Then(
 
         const body = await this.response.json();
         expect(body[fieldName]).toBe(expectedValue);
+
+
     }
 );
 
@@ -385,9 +389,6 @@ Given(/^Courses kullanicisi "([^"]*)" degerinin (\d+) oldugunu dogrular$/,
         expect(body.data[jsonPath]).toBe(expectedValue);
 
 
-
-
-
     });
 Given(/^Courses kullanicisi "([^"]*)" bilgisinin "([^"]*)" oldugunu dogrular$/,
     async function (this: CustomWorld, jsonPath: string, expectedValue: string) {
@@ -406,9 +407,9 @@ Given(/^Courses kullanicisi "([^"]*)" bilgisinin "([^"]*)" oldugunu dogrular$/,
         expect(actualValue).toBe(expectedValue);
 
 
-});
+    });
 Given(/^Courses kullanicisi "([^"]*)" bilgisinin null oldugunu dogrular$/,
-    async function (this: CustomWorld, jsonPath: string, ) {
+    async function (this: CustomWorld, jsonPath: string,) {
         if (!this.response) {
             throw new Error("Henuz bir response alinmadi.");
         }
@@ -416,4 +417,74 @@ Given(/^Courses kullanicisi "([^"]*)" bilgisinin null oldugunu dogrular$/,
 
         expect(body.data[jsonPath]).toBe(null);
 
-});
+    });
+
+Given(/^Courses kullanicisi "([^"]*)" ile POST body hazirlar$/,
+    async function (this: CustomWorld, bodyType: string) {
+        const body = CoursesTestData[bodyType];
+
+        if (!body) {
+            throw new Error(
+                `Bilinmeyen body tipi: "${bodyType}". Mevcutlar: ${Object.keys(CoursesTestData).join(", ")}`
+            );
+        }
+
+        // Her senaryoda temiz kopya al, referans paylasma
+        this.requestBody = JSON.parse(JSON.stringify(body));
+        console.log(`"${bodyType}" body hazirlandi:`, this.requestBody);
+
+
+    })
+
+function mapFieldToIdType(fieldName: string): IdType | undefined {
+    const normalized = fieldName.toLowerCase().replace(/\s+/g, "");
+
+    if (normalized.includes("added")) return "addedID";
+    if (normalized.includes("updated")) return "updatedID";
+    if (normalized.includes("deleted")) return "deletedID";
+    if (normalized.includes("max")) return "maxID";
+    if (normalized.includes("min")) return "minID";
+    if (normalized.includes("random")) return "randomID";
+    if (normalized.includes("nonexisting") || normalized.includes("nonextensions")) {
+        return "nonExistingID";
+    }
+
+    return undefined;
+}
+Given(/^Courses kullanicisi "([^"]*)" degerini consola yazdirir$/,
+    async function (this: CustomWorld, fieldName: string) {
+        if (!this.response) {
+            throw new Error("Henuz bir response alinmadi.");
+        }
+
+        const body = await this.response.json();
+
+        // Response'taki alani dinamik oku
+        const rawValue = body[fieldName];
+
+        if (rawValue === undefined) {
+            throw new Error(
+                `Response body icinde "${fieldName}" alani bulunamadi. Mevcut alanlar: ${Object.keys(body).join(", ")}`
+            );
+        }
+
+        // Delete string donduruyor, normalize et
+        const value = Number(rawValue);
+
+        if (Number.isNaN(value)) {
+            throw new Error(`"${fieldName}" degeri sayisal degil: ${rawValue}`);
+        }
+
+        // Hangi ID tipine yazilacagini fieldName'den cikar
+        const idType = mapFieldToIdType(fieldName);
+
+        if (idType) {
+            this.ids[idType] = value;
+        } else {
+            console.warn(`"${fieldName}" icin ID tipi eslesmedi, sadece loglandi.`);
+        }
+
+        console.log(`${fieldName}:`, value);
+
+
+    });
