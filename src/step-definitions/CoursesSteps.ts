@@ -242,7 +242,9 @@ Then(
         }
 
         const body = await this.response.json();
-        expect(body[fieldName]).toBe(expectedValue);
+        const actualValue = getByJsonPath(body, fieldName);
+
+        expect(actualValue).toBe(expectedValue);
 
 
     }
@@ -488,3 +490,6 @@ Given(/^Courses kullanicisi "([^"]*)" degerini consola yazdirir$/,
 
 
     });
+Given(/^Courses kullanicisi "([^"]*)" ile PATCH body hazirlar$/, function () {
+
+});

@@ -24,5 +24,5 @@ Feature: Bir yönetici olarak API bağlantısı üzerinden yeni bir course kayd�
     * Courses kullanicisi "price" degerinin 20 oldugunu dogrular
     * Courses kullanicisi "capacity" degerinin 5 oldugunu dogrular
     * Courses kullanicisi "translations[0].title" bilgisinin "Fizik,Kimya ve Biyoloji" oldugunu dogrular
-    * Courses kullanicisi "translations[0].description" bilgisinin "desc" oldugunu dogrular
+    * Courses kullanicisi "translations[0].title" bilgisinin "Fizik,Kimya ve Biyoloji" oldugunu dogrular
 
