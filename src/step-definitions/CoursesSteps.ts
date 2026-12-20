@@ -2,7 +2,23 @@ import {After, Before, Given, Then, When} from "@cucumber/cucumber";
 import {APIRequestContext, APIResponse, expect, request} from "@playwright/test";
 import {Config} from "../../Config";
 import {getIDMetrics} from "../utils/API_Methods";
-import {maxID} from "../Tests/Courses/US001TC01_ATIN_get.spec";
+
+/**
+ * ID tipleri tek yerde tanimli.
+ * Yeni ID eklenecekse sadece buraya bir satir ekle.
+ */
+const ID_TYPES = [
+    "maxID",
+    "minID",
+    "randomID",
+    "nonExistingID",
+    "nonExtensionsID",   // senin yaziminla
+    "addedID",
+    "updatedID",
+    "deletedID",
+] as const;
+
+type IdType = typeof ID_TYPES[number];
 
 interface CustomWorld {
     apiContext?: APIRequestContext;
@@ -11,21 +27,69 @@ interface CustomWorld {
     tokenType?: string;
     pathParam?: string;
     response?: APIResponse;
-    maxID?: number;
-    minID?: number;
-    randomID?: number;
-    nonExistingID?: number;
+    requestBody?: Record<string, any>;
     idList?: number[];
     scopeIDs?: Record<string, number | undefined>;
+    ids: Record<IdType, number | undefined>;
 }
+
+// ---------------------------------------------------------------------------
+// World lifecycle
+// ---------------------------------------------------------------------------
 
 Before(async function (this: CustomWorld) {
     this.apiContext = await request.newContext();
+    this.ids = {
+        maxID: undefined,
+        minID: undefined,
+        randomID: undefined,
+        nonExistingID: undefined,
+        nonExtensionsID: undefined,
+        addedID: undefined,
+        updatedID: undefined,
+        deletedID: undefined,
+    };
 });
 
 After(async function (this: CustomWorld) {
     await this.apiContext?.dispose();
 });
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function getByJsonPath(obj: any, path: string): any {
+    // "translations[0].locale" -> ["translations", "0", "locale"]
+    const keys = path
+        .replace(/\[(\d+)\]/g, ".$1")   // [0] -> .0
+        .split(".")
+        .filter(k => k.length > 0);
+
+    return keys.reduce((current, key) => {
+        if (current === undefined || current === null) return undefined;
+        return current[key];
+    }, obj);
+}
+
+function isIdType(key: string): key is IdType {
+    return (ID_TYPES as readonly string[]).includes(key);
+}
+
+function resolveScopeValue(world: CustomWorld, key: string): number | undefined {
+    if (isIdType(key)) {
+        return world.ids[key];
+    }
+    // geriye donuk uyumluluk: "nonExisthingID" yazimi
+    if (key === "nonExisthingID") {
+        return world.ids.nonExistingID;
+    }
+    return undefined;
+}
+
+// ---------------------------------------------------------------------------
+// Given / When
+// ---------------------------------------------------------------------------
 
 Given(
     "Courses kullanicisi {string} token ile baseURL olusturur",
@@ -50,25 +114,17 @@ Given(
     async function (this: CustomWorld, pathParam: string) {
         let resolvedPath = pathParam.trim();
 
-        if (resolvedPath.includes("randomID")) {
-            if (this.randomID === undefined) {
-                throw new Error("Path icinde randomID kullanildi ama this.randomID tanimli degil.");
+        for (const idType of ID_TYPES) {
+            const regex = new RegExp(`\\b${idType}\\b`, "g");
+            if (regex.test(resolvedPath)) {
+                const value = this.ids[idType];
+                if (value === undefined) {
+                    throw new Error(
+                        `Path icinde ${idType} kullanildi ama this.ids.${idType} tanimli degil.`
+                    );
+                }
+                resolvedPath = resolvedPath.replace(regex, String(value));
             }
-            resolvedPath = resolvedPath.replace(/\brandomID\b/g, String(this.randomID));
-        }
-
-        if (resolvedPath.includes("minID")) {
-            if (this.minID === undefined) {
-                throw new Error("Path icinde minID kullanildi ama this.minID tanimli degil.");
-            }
-            resolvedPath = resolvedPath.replace(/\bminID\b/g, String(this.minID));
-        }
-
-        if (resolvedPath.includes("maxID")) {
-            if (this.maxID === undefined) {
-                throw new Error("Path icinde maxID kullanildi ama this.maxID tanimli degil.");
-            }
-            resolvedPath = resolvedPath.replace(/\bmaxID\b/g, String(this.maxID));
         }
 
         this.pathParam = resolvedPath.replace(/^\/+/, "");
@@ -90,11 +146,62 @@ When(
 
         const httpMethod = method.toUpperCase();
 
-        if (httpMethod === "GET") {
-            this.response = await this.apiContext.get(fullUrl, {headers});
-        } else {
-            throw new Error(`Desteklenmeyen HTTP metodu: ${method}`);
+        switch (httpMethod) {
+            case "GET":
+                this.response = await this.apiContext.get(fullUrl, {headers});
+                break;
+            case "POST":
+                this.response = await this.apiContext.post(fullUrl, {
+                    headers,
+                    data: this.requestBody,
+                });
+                break;
+            case "PUT":
+                this.response = await this.apiContext.put(fullUrl, {
+                    headers,
+                    data: this.requestBody,
+                });
+                break;
+            case "PATCH":
+                this.response = await this.apiContext.patch(fullUrl, {
+                    headers,
+                    data: this.requestBody,
+                });
+                break;
+            case "DELETE":
+                this.response = await this.apiContext.delete(fullUrl, {headers});
+                break;
+            case "HEAD":
+                this.response = await this.apiContext.head(fullUrl, {headers});
+                break;
+            case "OPTIONS":
+                this.response = await this.apiContext.fetch(fullUrl, {
+                    method: "OPTIONS",
+                    headers,
+                });
+                break;
+            default:
+                throw new Error(`Desteklenmeyen HTTP metodu: ${method}`);
         }
+    }
+);
+
+Given(
+    /^Courses kullanicisi request body olarak "([^"]*)" dosyasini kullanir$/,
+    async function (this: CustomWorld, fileName: string) {
+        const fs = await import("fs");
+        const path = await import("path");
+        const fullPath = path.resolve(process.cwd(), "test-data", fileName);
+        this.requestBody = JSON.parse(fs.readFileSync(fullPath, "utf-8"));
+        console.log("Request body yuklendi:", fileName);
+    }
+);
+
+Given(
+    /^Courses kullanicisi request body olarak asagidaki degerleri kullanir$/,
+    async function (this: CustomWorld, dataTable: any) {
+        this.requestBody = dataTable.hashes()[0];
+        console.log("Request body:", this.requestBody);
     }
 );
 
@@ -109,6 +216,10 @@ When(
         console.log("Response Body:", JSON.stringify(body, null, 2));
     }
 );
+
+// ---------------------------------------------------------------------------
+// Then
+// ---------------------------------------------------------------------------
 
 Then(
     "donen status code {int} olmalidir",
@@ -133,111 +244,74 @@ Then(
     }
 );
 
+/**
+ * Tek step, tum ID tiplerini kapsar.
+ * Ornek: * Courses kullanicisi "data.items" jsonPath degeri ile maxID degerini consola yazdirir
+ */
 Then(
-    /^Courses kullanicisi "([^"]*)" jsonPath degeri ile maxID degerini consola yazdirir$/,
-    async function (this: CustomWorld, jsonPath: string) {
+    /^Courses kullanicisi "([^"]*)" jsonPath degeri ile (maxID|minID|randomID|nonExistingID|nonExtensionsID|addedID|updatedID|deletedID) degerini consola yazdirir$/,
+    async function (this: CustomWorld, jsonPath: string, idType: IdType) {
         if (!this.response) {
             throw new Error("Henuz bir response alinmadi.");
         }
 
-        const {maxID, minID, randomID, nonExistingID} = await getIDMetrics(
-            this.response,
-            jsonPath
-        );
+        const metrics = await getIDMetrics(this.response, jsonPath);
 
-        this.maxID = maxID;
-        console.log("maxID:", this.maxID);
+        // getIDMetrics donen obje icinde ilgili anahtar var mi?
+        const value = (metrics as Record<string, any>)[idType]
+            ?? (metrics as Record<string, any>)[idType.replace("ID", "Id")];
+
+        if (value === undefined) {
+            throw new Error(`getIDMetrics "${idType}" degerini dondurmedi.`);
+        }
+
+        this.ids[idType] = value;
+        console.log(`${idType}:`, this.ids[idType]);
     }
 );
-Then(/^Courses kullanicisi "([^"]*)" jsonPath degeri ile idList consola yazdirir$/,
-    async function (this: CustomWorld, jsonPath: string) {
 
+Then(
+    /^Courses kullanicisi "([^"]*)" jsonPath degeri ile idList consola yazdirir$/,
+    async function (this: CustomWorld, jsonPath: string) {
         if (!this.response) {
             throw new Error("Henuz bir response alinmadi.");
         }
 
-        const {idList, minID, maxID, nonExistingID, randomID} = await getIDMetrics(
-            this.response,
-            jsonPath
-        );
+        const metrics = await getIDMetrics(this.response, jsonPath);
 
-        this.idList = idList;
-        this.minID = minID;
-        this.maxID = maxID;
-        this.nonExistingID = nonExistingID;
-        this.randomID = randomID;
+        this.idList = metrics.idList;
+        this.ids.minID = metrics.minID;
+        this.ids.maxID = metrics.maxID;
+        this.ids.randomID = metrics.randomID;
+        this.ids.nonExistingID = metrics.nonExistingID;
 
-        console.log("idList:", idList);
-
-
-    });
-Then(/^Courses kullanicisi "([^"]*)" jsonPath degeri ile minID degerini consola yazdirir$/,
-    async function (this: CustomWorld, jsonPath: string) {
-
-        if (!this.response) {
-            throw new Error("Henuz bir response alinmadi.");
-        }
-
-        const {minID} = await getIDMetrics(
-            this.response,
-            jsonPath
-        );
-
-
-        this.minID = minID;
-        console.log("minID:", minID);
-
-    });
-Then(/^Courses kullanicisi "([^"]*)" jsonPath degeri ile nonExisthingID degerini consola yazdirir$/,
-    async function (this: CustomWorld, jsonPath: string) {
-
-        if (!this.response) {
-            throw new Error("Henuz bir response alinmadi.");
-        }
-
-        const {nonExistingID} = await getIDMetrics(
-            this.response,
-            jsonPath
-        );
-
-
-        this.nonExistingID = nonExistingID;
-        console.log("nonExistingID:", nonExistingID);
-
-    });
-Then(/^Courses kullanicisi "([^"]*)" jsonPath degeri ile randomID degerini consola yazdirir$/,
-    async function (this: CustomWorld, jsonPath: string) {
-
-        if (!this.response) {
-            throw new Error("Henuz bir response alinmadi.");
-        }
-
-        const {randomID} = await getIDMetrics(
-            this.response,
-            jsonPath
-        );
-
-
-        this.randomID = randomID;
-        console.log("randomID:", randomID);
-
-    });
-
-function resolveScopeValue(world: CustomWorld, key: string): number | undefined {
-    switch (key) {
-        case "maxID":
-            return world.maxID;
-        case "minID":
-            return world.minID;
-        case "randomID":
-            return world.randomID;
-        case "nonExistingID":
-        case "nonExisthingID":
-            return world.nonExistingID;
-        default:
-            return undefined;
+        console.log("idList:", metrics.idList);
     }
-}
+);
+
+/**
+ * Response'dan belirli bir jsonPath'teki degeri ID olarak kaydeder.
+ * POST/PATCH sonrasi donen id'yi yakalamak icin kullanilir.
+ * Ornek: * Courses kullanicisi response body icindeki "data.id" degerini "addedID" olarak kaydeder
+ */
+Given(
+    /^Courses kullanicisi response body icindeki "([^"]*)" degerini "([^"]*)" olarak kaydeder$/,
+    async function (this: CustomWorld, jsonPath: string, idType: IdType) {
+        if (!this.response) {
+            throw new Error("Henuz bir response alinmadi.");
+        }
+
+        const body = await this.response.json();
+        const value = getByJsonPath(body, jsonPath);
+
+        if (value === undefined) {
+            throw new Error(`"${jsonPath}" path'inde deger bulunamadi.`);
+        }
+
+        this.ids[idType] = Number(value);
+        console.log(`${idType} kaydedildi:`, this.ids[idType]);
+    }
+);
 
 Then(
     /^Courses kullanicisi scope da kullanacagi "([^"]*)"; "([^"]*)"; "([^"]*)" ve "([^"]*)" degerlerini consola yazdirir$/,
@@ -260,14 +334,8 @@ Then(
     }
 );
 
-function getByJsonPath(obj: any, path: string): any {
-    return path.split(".").reduce((current, key) => {
-        if (current === undefined || current === null) return undefined;
-        return current[key];
-    }, obj);
-}
-
-Given(/^Courses kullanicisi "([^"]*)" degeri ile responseBody icindeki "([^"]*)" degerlerinin esit oldugunu dogrular$/,
+Given(
+    /^Courses kullanicisi "([^"]*)" degeri ile responseBody icindeki "([^"]*)" degerlerinin esit oldugunu dogrular$/,
     async function (this: CustomWorld, idType: string, jsonPath: string) {
         if (!this.response) {
             throw new Error("Henuz bir response alinmadi.");
@@ -285,22 +353,67 @@ Given(/^Courses kullanicisi "([^"]*)" degeri ile responseBody icindeki "([^"]*)"
 
         expect(actualValue).toBe(expectedValue);
 
-        console.log(`"randomID":${expectedValue} ile get sorgusundan ${actualValue} deger esit `)
+        console.log(
+            `"${idType}": ${expectedValue} ile responseBody "${jsonPath}": ${actualValue} degerleri esit.`
+        );
+    }
+);
 
-
-    });
-Given(/^Courses kullanicisi "([^"]*)" alaninin var oldugunu dogrular$/,
+Given(
+    /^Courses kullanicisi "([^"]*)" alaninin var oldugunu dogrular$/,
     async function (this: CustomWorld, jsonPath: string) {
         if (!this.response) {
             throw new Error("Henuz bir response alinmadi.");
         }
 
-        const body = await this.response.json();   // await şart
+        const body = await this.response.json();
+        const value = getByJsonPath(body, jsonPath);
+
+        expect(body.data).toHaveProperty(jsonPath)
+
+        console.log(`"${jsonPath}" alani mevcut:`, value);
+    }
+);
+Given(/^Courses kullanicisi "([^"]*)" degerinin (\d+) oldugunu dogrular$/,
+    async function (this: CustomWorld, jsonPath: string, expectedValue: number) {
+        if (!this.response) {
+            throw new Error("Henuz bir response alinmadi.");
+        }
+
+        const body = await this.response.json();
+
+        expect(body.data[jsonPath]).toBe(expectedValue);
 
 
-        expect(body.data).toHaveProperty(jsonPath);
 
-        console.log(`Courses kullanicisi "${jsonPath}" alaninin var oldugunu dogrular`)
 
 
     });
+Given(/^Courses kullanicisi "([^"]*)" bilgisinin "([^"]*)" oldugunu dogrular$/,
+    async function (this: CustomWorld, jsonPath: string, expectedValue: string) {
+        if (!this.response) {
+            throw new Error("Henuz bir response alinmadi.");
+        }
+
+        const body = await this.response.json();
+
+        // Once data altinda ara, bulamazsan kokte ara
+        let actualValue = getByJsonPath(body.data, jsonPath);
+        if (actualValue === undefined) {
+            actualValue = getByJsonPath(body, jsonPath);
+        }
+
+        expect(actualValue).toBe(expectedValue);
+
+
+});
+Given(/^Courses kullanicisi "([^"]*)" bilgisinin null oldugunu dogrular$/,
+    async function (this: CustomWorld, jsonPath: string, ) {
+        if (!this.response) {
+            throw new Error("Henuz bir response alinmadi.");
+        }
+        const body = await this.response.json();
+
+        expect(body.data[jsonPath]).toBe(null);
+
+});

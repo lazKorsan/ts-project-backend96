@@ -12,6 +12,6 @@ Feature: Bir yönetici olarak API bağlantısı üzerinden courses'e erişebilme
     * Courses kullanicisi "AddedCourseID.webinars.id" jsonPath degeri ile idList consola yazdirir
     * Courses kullanicisi "AddedCourseID.webinars.id" jsonPath degeri ile maxID degerini consola yazdirir
     * Courses kullanicisi "AddedCourseID.webinars.id" jsonPath degeri ile minID degerini consola yazdirir
-    * Courses kullanicisi "AddedCourseID.webinars.id" jsonPath degeri ile nonExisthingID degerini consola yazdirir
+    * Courses kullanicisi "AddedCourseID.webinars.id" jsonPath degeri ile nonExistingID degerini consola yazdirir
     * Courses kullanicisi "AddedCourseID.webinars.id" jsonPath degeri ile randomID degerini consola yazdirir
-    * Courses kullanicisi scope da kullanacagi "maxID"; "minID"; "nonExisthingID" ve "randomID" degerlerini consola yazdirir
+    * Courses kullanicisi scope da kullanacagi "maxID"; "minID"; "nonExistingID" ve "randomID" degerlerini consola yazdirir
