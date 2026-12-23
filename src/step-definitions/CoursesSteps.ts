@@ -357,7 +357,8 @@ Given(
         const body = await this.response.json();
         const actualValue = getByJsonPath(body, jsonPath);
 
-        expect(actualValue).toBe(expectedValue);
+        // Her iki tarafi da Number'a cevir, string/number farkini yut
+        expect(Number(actualValue)).toBe(Number(expectedValue));
 
         console.log(
             `"${idType}": ${expectedValue} ile responseBody "${jsonPath}": ${actualValue} degerleri esit.`

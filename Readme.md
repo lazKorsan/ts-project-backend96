@@ -1,4 +1,4 @@
-
+node mock-server.js
 # qa101-instulearn-ui
 
 Playwright + TypeScript ile yazılmış UI test otomasyon framework'ü.
@@ -413,5 +413,6 @@ Kurulum işlemleri tamamlandıktan sonra, projedeki hazır betikleri (scripts) k
 
 ## 📝 Notlar
 *   Projede ortam değişkenleri için `dotenv` kullanılmaktadır. Eğer gerekliyse, proje kök dizininde `.env` dosyası oluşturup gerekli tanımlamaları yapmayı unutmayın.
-#   t s - p r o j e c t - b a c k e n d 9 6  
+#   t s - p r o j e c t - b a c k e n d 9 6 
+ 
  

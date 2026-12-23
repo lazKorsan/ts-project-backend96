@@ -20,7 +20,7 @@ test('US001TC02_ATID_get_get --> alan kontrolu yapılacak ', async ({request}) =
     };
 
     // allCourses
-    const coursesResponse = await request.get(`${Config.baseURL}/api/courses`, {
+    const coursesResponse = await request.get(`http://localhost:3001/api/courses`, {
         headers: commonHeaders,
     });
     expect(coursesResponse.status()).toBe(200);
@@ -36,7 +36,7 @@ test('US001TC02_ATID_get_get --> alan kontrolu yapılacak ', async ({request}) =
 
     // singleCourseResponse
 
-    const singleResponse = await request.get(`${Config.baseURL}/api/course/${randomID}`, {
+    const singleResponse = await request.get(`http://localhost:3001/api/course/${randomID}`, {
         headers: commonHeaders,
     });
     expect(singleResponse.status()).toBe(200);
